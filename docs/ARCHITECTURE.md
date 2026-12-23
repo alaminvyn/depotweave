@@ -18,4 +18,6 @@ The input fixture uses padded messages `0…15` within a modulus-32 context and 
 
 ## Planning and export
 
-Only matching decrypted and independent results enable planning. Ranking prefers full coverage, then order A for partials, then shortest maximum stated lead time, fewest shipments and stable assignment order. Public lead time is an estimate. The exported report carries public snapshot metadata, full-plan feasibility and selected recommendation. It contains no raw stock, reserve or eligibility inputs, and no cryptographic keys. The report is a snapshot recommendation for human confirmation.
+Only matching decrypted and independent results enable planning. Ranking prefers full coverage, then order A for partials, then shortest maximum stated lead time, fewest shipments and stable assignment order. Public lead time is an estimate.
+
+**Export recommendation** produces a fixed JSON schema containing the SKU, selected assignments, allocation type, lead-time estimate and confirmation status. For a partial plan it lists only the assigned work order. If no plan is feasible, this action is disabled. **Export internal audit** separately releases the public snapshot metadata, full feasibility matrix, alternatives and selected plan, including a fully blocked result. Both exports omit raw stock, reserve and eligibility inputs and all cryptographic keys.

@@ -80,6 +80,26 @@ export function rankPlans(scenario, result) {
     a.completionHours - b.completionHours || a.shipments - b.shipments || a.key.localeCompare(b.key));
 }
 
+export function recommendationReport(scenario, plan) {
+  if (!plan) return null;
+  return {
+    schema: 'depotweave.recommendation.v1',
+    sku: scenario.sku,
+    allocationStatus: 'Recommendation pending stock confirmation',
+    type: plan.type,
+    completionHours: plan.completionHours,
+    assignments: [plan.a, plan.b].flatMap((index, jobIndex) => {
+      if (index === null) return [];
+      const job = scenario.jobs[jobIndex];
+      const pool = scenario.pools[index];
+      return [{
+        workOrder: { id: job.id, name: job.name, quantity: job.demand },
+        supplyPool: { id: pool.id, name: pool.name }
+      }];
+    })
+  };
+}
+
 export function blockedReason(result, a, b) {
   const source = result.pools[a];
   const target = result.pools[b];

@@ -80,9 +80,9 @@ link(306, 543, "Primus FHE library", primus)
 
 box(42, 451, 254, 73)
 box(314, 451, 254, 73)
-text(55, 494, "23 full assignments", 22, "Bold", green)
+text(55, 494, "599 full assignments", 21, "Bold", green)
 text(55, 470, "Matched the independent reference", 10.1, color=muted)
-text(327, 494, "63 encrypted checks", 22, "Bold", green)
+text(327, 494, "1,407 predicate checks", 20, "Bold", green)
 text(327, 470, "Stock, protected reserve and eligibility", 10.1, color=muted)
 text(42, 428, "PRODUCTION  /  CUSTODIAN WORKSPACE", 9, "Bold", amber)
 image("docs/screenshots/desktop.jpg", 42, 415, 526, 319, crop_height=940)
@@ -97,9 +97,9 @@ text(42, 220, "MOBILE  /  VERIFIED PLAN", 8, "Bold", amber)
 x = 222
 for y, title, description in [
     (657, "1. Evaluate the snapshot", "Choose Evaluate privately. North can supply either order individually. Both orders together would cross its protected reserve. The North/East split is feasible."),
-    (567, "2. Inspect alternatives", "Open the assignment matrix to see the joint-demand and eligibility blocks. Select a partial plan and inspect its route. The ranking uses public lead time after decryption."),
+    (567, "2. Release a recommendation", "Select a feasible or partial plan and choose Export recommendation. Export internal audit separately when an authorized reviewer needs the full matrix and alternatives."),
     (477, "3. Repeat in a separate evaluator", "Export the encrypted request. Open Evaluator in a separate browser and return the encrypted result to the original custodian tab, which retains the secret key."),
-    (387, "4. Check the reference", "Run npm test to replay the genuine WASM circuit against the independent reference. The browser also checks its decrypted output before releasing recommendations."),
+    (387, "4. Check the reference", "Run npm test to check all 16 stock/reserve pairs and all 16 eligibility masks for each of the four demand combinations against the independent reference."),
     (297, "Trust boundaries", "The evaluator receives only ciphertext, public metadata and evaluation material. The custodian can see source inventory. The fixture uses experimental Primus parameters."),
 ]:
     text(x, y, title, 15.4, "Bold")

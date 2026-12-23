@@ -1,4 +1,4 @@
-import { blockedReason, fixture, publicScenario, rankPlans, schema, validateScenario } from './model.mjs';
+import { blockedReason, fixture, publicScenario, rankPlans, recommendationReport, schema, validateScenario } from './model.mjs';
 import { exportParcel, importParcel } from './parcel.mjs';
 import { drawMap } from './map.mjs';
 
@@ -71,7 +71,9 @@ function controls() {
   seal.disabled = busy;
   get('export-request').disabled = busy || !state.prepared;
   get('import-result').disabled = busy || !state.prepared;
-  get('export-report').disabled = busy || !state.report;
+  get('export-report').disabled = busy || !state.selected;
+  const audit = get('export-audit');
+  if (audit) audit.disabled = busy || !state.report;
 }
 
 function renderInputs() {
@@ -185,7 +187,9 @@ function renderResults() {
       ${choices ? `<details class="report-fold"><summary>Compare feasible and partial plans</summary><div class="plan-list">${choices}</div></details>` : ''}
       <details class="report-fold" open><summary>Full assignment matrix</summary><div class="matrix-wrap">
       <table class="matrix"><caption>Order A by row · Order B by column</caption><thead><tr><th scope="col">Order A pool</th>
-      ${scenario.pools.map(pool => `<th scope="col">${esc(pool.name)}</th>`).join('')}</tr></thead><tbody>${matrix}</tbody></table></div></details>`;
+      ${scenario.pools.map(pool => `<th scope="col">${esc(pool.name)}</th>`).join('')}</tr></thead><tbody>${matrix}</tbody></table></div>
+      <div class="review-meta"><span>Contains the full feasibility matrix and alternatives.</span>
+      <button type="button" class="button secondary compact" id="export-audit" ${state.busy ? 'disabled' : ''}>Export internal audit ↓</button></div></details>`;
 }
 
 function record(result) {
@@ -336,11 +340,17 @@ if (evaluatorMode) {
     input.value = '';
   });
   get('export-report').addEventListener('click', () => {
-    if (!state.report) return;
-    const report = { ...state.report, feasibility: state.result.matrix, selected: state.selected };
-    download(new Blob([JSON.stringify(report, null, 2) + '\n'], { type: 'application/json' }), 'depotweave-allocation.json');
+    const report = recommendationReport(state.report?.scenario, state.selected);
+    if (!report || state.busy) return;
+    download(new Blob([JSON.stringify(report, null, 2) + '\n'], { type: 'application/json' }), 'depotweave-recommendation.json');
   });
   results.addEventListener('click', event => {
+    if (event.target.closest('#export-audit')) {
+      if (!state.report || state.busy) return;
+      const audit = { ...state.report, reportType: 'internal-audit', feasibility: state.result.matrix, selected: state.selected };
+      download(new Blob([JSON.stringify(audit, null, 2) + '\n'], { type: 'application/json' }), 'depotweave-internal-audit.json');
+      return;
+    }
     const control = event.target.closest('[data-plan]');
     if (!control) return;
     const plan = state.report.plans.find(item => item.key === control.dataset.plan);
