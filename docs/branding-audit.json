@@ -1,0 +1,19 @@
+{
+  "url": "https://depotweave.vercel.app/",
+  "checkedAt": "2026-12-23T21:37:30.683Z",
+  "title": "DepotWeave | Confidential Supply Planning",
+  "theme": "#102442",
+  "social": "Open Graph and social cards use the same public 1200×630 preview.",
+  "icons": [
+    "icon-192.png 192×192",
+    "icon-512.png 512×512",
+    "apple-touch-icon.png?v=3 180×180",
+    "depotweave-preview.png 1200×630"
+  ],
+  "wasm": {
+    "client.wasm": "c23c3d19c299cdfb457d96733dfa97036c5719232a5c297e0f575217720bbe2a",
+    "evaluator.wasm": "1457e0c3f32245671cd661229047e53b4fd37c4a966550bb180de6f0bc97c8f2"
+  },
+  "screenshots": "Desktop, 390px mobile, introduction and evaluator were refreshed from production.",
+  "smoke": "Production verified a full plan and private recommendation export, ciphertext-only evaluator completion, and a partial disruption plan. No application errors."
+}

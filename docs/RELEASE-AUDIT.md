@@ -1,6 +1,6 @@
 # Flagship release audit
 
-The final branding pass retains the verified flagship application logic at `f28f687`. The pre-branding package remains recoverable at `d275f66`. The prior release is recoverable at `59b383f` under `recovery/pre-flagship-59b383f`. The original FHE gate remains recoverable at `6ff00cf`. [Production workspace](https://depotweave.vercel.app/)
+The final branding deployment is `0a1892e` and retains the verified flagship application logic at `f28f687`. The pre-branding package remains recoverable at `d275f66`. The prior release is recoverable at `59b383f` under `recovery/pre-flagship-59b383f`. The original FHE gate remains recoverable at `6ff00cf`. [Production workspace](https://depotweave.vercel.app/)
 
 | Criterion | Evidence and scope |
 | --- | --- |
