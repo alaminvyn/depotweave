@@ -213,7 +213,7 @@ function renderResults() {
 function renderComparison() {
   const node = get('comparison');
   if (!baseline) return;
-  const current = state.report ? scenarioSummary(state.report, state.result, state.report.plans[0]) : null;
+  const current = state.report ? scenarioSummary(state.report, state.result, state.selected) : null;
   if (!current || baseline.id === current.id || baseline.sku !== current.sku) {
     const message = current && baseline.sku !== current.sku ? 'Evaluate the baseline SKU to compare, or replace the baseline.' :
       'Edit the disruption inputs and run a new encrypted evaluation.';
@@ -226,7 +226,7 @@ function renderComparison() {
     <th scope="col">Baseline</th><th scope="col">Disruption</th></tr></thead><tbody>${rows.map(([label, key]) =>
     `<tr data-metric="${key}"><th scope="row">${label}</th><td>${esc(baseline[key])}</td>
     <td class="${baseline[key] === current[key] ? '' : 'changed'}">${esc(current[key])}</td></tr>`).join('')}</tbody></table></div>
-    <p class="ranking-note">Separate encrypted evaluations. Each column uses that snapshot’s top-ranked recommendation.</p>`;
+    <p class="ranking-note">Separate encrypted evaluations. Each column shows the plan selected for that snapshot.</p>`;
 }
 
 function record(result) {
@@ -339,7 +339,7 @@ if (evaluatorMode) {
   });
   get('baseline').addEventListener('click', () => {
     if (!state.report) return;
-    baseline = Object.freeze(scenarioSummary(state.report, state.result, state.report.plans[0]));
+    baseline = Object.freeze(scenarioSummary(state.report, state.result, state.selected));
     get('baseline').textContent = 'Replace baseline';
     renderComparison();
   });
