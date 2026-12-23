@@ -39,4 +39,6 @@ The source is pinned to Primus FHE revision `15eb8a37d10edbfc63164f2474f2ebb0bd4
 
 The genuine WASM tests evaluate all 16 stock/reserve pairs and all 16 eligibility masks for each of the four demand combinations. Mask tests cover both sufficient and fully reserved stock. The suite compares 599 full-plan outcomes and 1,407 per-pool predicates across 68 encrypted scenarios with the independent plaintext reference.
 
+Original [wordmark](public/depotweave-logo.svg), [app icon](public/icon-512.png), and [social preview](public/depotweave-preview.png) are included.
+
 The project is a synthetic-data prototype. Primus labels its current library and fixture parameters experimental. Formal Builder eligibility remains unconfirmed.

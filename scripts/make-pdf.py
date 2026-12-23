@@ -73,7 +73,7 @@ background(1)
 image("public/depotweave-logo.png", 38, 759, 244, 51)
 text(42, 668, "Private inventory.", 42, "Bold")
 text(42, 620, "Smarter allocation.", 42, "Bold")
-para(42, 594, 520, "A critical spare can appear available to two competing orders. DepotWeave checks whether both routes can coexist while keeping stock, reserve and qualification inputs with the custodian.", 12, 17)
+para(42, 594, 520, "When two production lines need the same scarce spare, individually feasible orders can overcommit a depot. DepotWeave checks their combined demand against private reserves, so a planner can choose a workable route before requesting stock.", 12, 17)
 link(42, 543, "Open production workspace", app)
 link(210, 543, "View source", repo)
 link(306, 543, "Primus FHE library", primus)
@@ -100,7 +100,7 @@ for y, title, description in [
     (567, "2. Rehearse a disruption", "Pin the full baseline. Take East offline, set North to seven hours and prioritize B. Reevaluate to see one shipment for B. Share only the recommendation; use internal audit for the matrix."),
     (477, "3. Repeat in a separate evaluator", "Export the encrypted request. Open Evaluator in a separate browser and return the encrypted result to the original custodian tab, which retains the secret key."),
     (387, "4. Check the reference", "Run npm test to check all 16 stock/reserve pairs and all 16 eligibility masks for each of the four demand combinations against the independent reference."),
-    (297, "Trust boundaries", "The evaluator receives only ciphertext, public metadata and evaluation material. The custodian can see source inventory. The fixture uses experimental Primus parameters."),
+    (297, "Trust boundaries", "Primus programmable lookups and chained Boolean gates check reserves and eligibility on ciphertext. The custodian decrypts and ranks feasible plans. Primus parameters are experimental."),
 ]:
     text(x, y, title, 15.4, "Bold")
     para(x, y - 11, 345, description)

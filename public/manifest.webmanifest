@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "DepotWeave | Confidential Supply Planning",
+  "short_name": "DepotWeave",
+  "description": "Confidential spare-part allocation powered by Primus FHE.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f5ef",
+  "theme_color": "#102442",
+  "icons": [
+    {"src": "./icon-192.png", "type": "image/png", "sizes": "192x192"},
+    {"src": "./icon-512.png", "type": "image/png", "sizes": "512x512"}
+  ]
+}
