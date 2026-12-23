@@ -97,7 +97,7 @@ text(42, 220, "MOBILE  /  VERIFIED PLAN", 8, "Bold", amber)
 x = 222
 for y, title, description in [
     (657, "1. Evaluate the snapshot", "Choose Evaluate privately. North can supply either order individually. Both orders together would cross its protected reserve. The North/East split is feasible."),
-    (567, "2. Rehearse a disruption", "Pin the full baseline. Take East offline, set North to seven hours and prioritize B. Reevaluate to see one shipment for B. Share only the recommendation; use internal audit for the matrix."),
+    (567, "2. Rehearse a disruption", "Pin the full baseline. Take East offline and prioritize B. Reevaluate to see one shipment for B. The default export shares the recommendation. The internal audit includes the matrix."),
     (477, "3. Repeat in a separate evaluator", "Export the encrypted request. Open Evaluator in a separate browser and return the encrypted result to the original custodian tab, which retains the secret key."),
     (387, "4. Check the reference", "Run npm test to check all 16 stock/reserve pairs and all 16 eligibility masks for each of the four demand combinations against the independent reference."),
     (297, "Trust boundaries", "Primus programmable lookups and chained Boolean gates check reserves and eligibility on ciphertext. The custodian decrypts and ranks feasible plans. Primus parameters are experimental."),
