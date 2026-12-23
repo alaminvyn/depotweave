@@ -1,0 +1,6 @@
+.work/
+target/
+dist/
+.vercel/
+.env*
+.DS_Store
