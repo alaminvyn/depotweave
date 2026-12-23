@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fixture, blockedReason, publicScenario, rankPlans, recommendationReport, schema, validateScenario } from '../model.mjs';
+import { applyDisruption, fixture, blockedReason, publicScenario, rankPlans, recommendationReport, scenarioSummary, schema, validateScenario } from '../model.mjs';
 import { revision } from '../crypto.mjs';
 import { exportParcel, importParcel, digest, sameManifest } from '../parcel.mjs';
 import { reference } from '../reference.mjs';
@@ -50,6 +50,28 @@ test('shareable exports include only the selected assignments, including partial
     ...expected, type: 'Partial', assignments: [expected.assignments[1]]
   });
   assert.equal(recommendationReport(scenario, null), null);
+});
+
+test('public disruptions preserve private predicates and change priority and routing after decryption', () => {
+  const scenario = publicScenario(fixture);
+  const encryptedOracle = reference(fixture.pools, [1, 1]);
+  const baseline = applyDisruption(encryptedOracle, [true, true, true]);
+  const pinned = scenarioSummary({ scenario, id: 'baseline' }, baseline, rankPlans(scenario, baseline)[0]);
+  assert.equal(pinned.outcome, 'Full');
+  assert.equal(pinned.lead, '5 h');
+  assert.equal(pinned.conflicts, 1);
+  const disrupted = applyDisruption(encryptedOracle, [true, false, true]);
+  const alternative = rankPlans(scenario, disrupted, 'B')[0];
+  const comparison = scenarioSummary({ scenario, id: 'disruption' }, disrupted, alternative);
+  assert.equal(comparison.outcome, 'Partial');
+  assert.match(comparison.orders, /^B/);
+  assert.equal(comparison.shipments, 1);
+  assert.equal(comparison.lead, '2 h');
+  assert.equal(comparison.unavailable, 1);
+  assert.equal(blockedReason(disrupted, 0, 1), 'Depot unavailable');
+  assert.equal(encryptedOracle.matrix[0][1], true);
+  assert.equal(pinned.outcome, 'Full');
+  assert.equal(rankPlans(scenario, applyDisruption(encryptedOracle, [false, false, true])).length, 0);
 });
 
 test('packet transport binds a manifest and preserves the separate role payloads', async () => {

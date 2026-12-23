@@ -1,6 +1,7 @@
-import { blockedReason, fixture, publicScenario, rankPlans, recommendationReport, schema, validateScenario } from './model.mjs';
+import { applyDisruption, blockedReason, fixture, publicScenario, rankPlans, recommendationReport, scenarioSummary, schema, validateScenario } from './model.mjs';
 import { exportParcel, importParcel } from './parcel.mjs';
 import { drawMap } from './map.mjs';
+import { setupIntro } from './intro.mjs';
 
 const get = id => document.getElementById(id);
 const esc = value => String(value).replace(/[&<>"']/g, part =>
@@ -13,6 +14,8 @@ const results = get('results');
 const poolFields = get('pools');
 const evaluatorMode = new URLSearchParams(location.search).get('role') === 'evaluator';
 const state = { scenario: structuredClone(fixture), prepared: null, result: null, report: null, selected: null, fallback: false, busy: false };
+let policy = { priority: 'A', availability: fixture.pools.map(() => true) };
+let baseline = null;
 const workers = {};
 let serial = 0;
 let evaluatorInput = null;
@@ -61,6 +64,14 @@ function setStatus(text, type = 'idle') {
   get('status-light').className = 'status-light ' + type;
 }
 
+function stage(index) {
+  [...get('process').children].forEach((item, i) => {
+    item.classList.toggle('complete', i < index);
+    if (i === index) item.setAttribute('aria-current', 'step');
+    else item.removeAttribute('aria-current');
+  });
+}
+
 function controls() {
   const busy = state.busy;
   form.inert = busy;
@@ -72,6 +83,7 @@ function controls() {
   get('export-request').disabled = busy || !state.prepared;
   get('import-result').disabled = busy || !state.prepared;
   get('export-report').disabled = busy || !state.selected;
+  get('baseline').disabled = busy || !state.report;
   const audit = get('export-audit');
   if (audit) audit.disabled = busy || !state.report;
 }
@@ -79,8 +91,9 @@ function controls() {
 function renderInputs() {
   const scenario = state.scenario;
   form.elements.sku.value = scenario.sku;
+  form.elements.priority.value = policy.priority;
   get('orders').innerHTML = scenario.jobs.map((job, i) =>
-    `<fieldset class="order-box"><legend>Order ${job.id}${i === 0 ? ' <small>Priority</small>' : ''}</legend>
+    `<fieldset class="order-box"><legend>Order ${job.id}</legend>
       <div class="order-fields"><label class="field">Work order<input name="job-${i}-name" required maxlength="40" value="${esc(job.name)}"></label>
       <label class="field quantity">Units<select name="job-${i}-demand"><option value="1" ${job.demand === 1 ? 'selected' : ''}>1</option><option value="2" ${job.demand === 2 ? 'selected' : ''}>2</option></select></label></div>
     </fieldset>`).join('');
@@ -96,6 +109,7 @@ function renderInputs() {
       <div class="check-grid">${[['Approved supplier', 'approved'], ['Qualification current', 'qualified'],
         ['Eligible for order A', 'jobA'], ['Eligible for order B', 'jobB']].map(([label, field]) =>
         `<label><input type="checkbox" name="p-${i}-${field}" ${pool[field] ? 'checked' : ''}> ${label}</label>`).join('')}</div>
+      <label class="outage"><input type="checkbox" name="p-${i}-offline" ${policy.availability[i] ? '' : 'checked'}> Depot unavailable <small>Public scenario input</small></label>
       ${scenario.pools.length > 1 ? `<button type="button" class="plain-action remove" data-remove="${i}">Remove pool</button>` : ''}
     </div></details>`).join('');
   controls();
@@ -118,7 +132,7 @@ function readInputs() {
 }
 
 function draw() {
-  map.innerHTML = drawMap(state.scenario, state.result, state.selected, state.fallback);
+  map.innerHTML = drawMap(state.scenario, state.result, state.selected, state.fallback, { availability: policy.availability });
   get('map-readout').hidden = true;
   get('toggle-map').textContent = state.fallback ? 'Network view' : 'Table view';
   get('toggle-map').setAttribute('aria-pressed', String(state.fallback));
@@ -133,7 +147,7 @@ function inspectNode(control) {
   if (kind === 'pool') {
     const pool = scenario.pools[i];
     const checks = state.result?.pools[i];
-    readout.textContent = `${pool.name} · ${pool.eta || '—'} h. ` + (checks ?
+    readout.textContent = `${pool.name} · ${pool.eta || '—'} h. ` + (!policy.availability[i] ? 'Unavailable in this disruption scenario.' : checks ?
       `Order A ${checks.ready[0] ? 'feasible' : 'blocked'}. Order B ${checks.ready[1] ? 'feasible' : 'blocked'}. ${blockedReason(state.result, i, i) === 'Feasible' ? 'Combined assignment feasible.' : 'Combined assignment blocked: ' + blockedReason(state.result, i, i).toLowerCase() + '.'}` :
       'Awaiting encrypted evaluation.');
   } else {
@@ -145,11 +159,12 @@ function inspectNode(control) {
   readout.hidden = false;
 }
 
-function clearResult() {
-  state.prepared = null;
+function clearResult(keepRequest = false) {
+  if (!keepRequest) state.prepared = null;
   state.result = null;
   state.report = null;
   state.selected = null;
+  stage(0);
   get('timing').textContent = '';
   setStatus('Ready to encrypt');
   renderResults();
@@ -163,6 +178,7 @@ function planLabel(plan) {
 
 function renderResults() {
   draw();
+  renderComparison();
   if (!state.result) {
     results.innerHTML = '<p class="empty">Evaluate this snapshot to compare same-depot, split-depot and partial plans.</p>';
     return;
@@ -172,7 +188,8 @@ function renderResults() {
   const selected = state.selected;
   const full = plans.filter(plan => plan.type !== 'Partial').length;
   const head = selected ? `<div class="recommendation"><div><small>${selected === plans[0] ? 'Highest-ranked feasible plan' : 'Selected alternative'}</small>
-    <h3>${esc(selected.type)} <span>· ${selected.completionHours} h</span></h3><p>${esc(planLabel(selected))}</p></div><span class="pending-tag">Pending stock confirmation</span></div>` :
+    <h3>${esc(selected.type)} <span>· ${selected.completionHours} h · ${selected.shipments} shipment${selected.shipments === 1 ? '' : 's'}</span></h3><p>${esc(planLabel(selected))}</p>
+    <p>${selected.type === 'Partial' ? 'One order can ship within the reserve and supplier rules.' : selected.type === 'Split depots' ? 'Separate pools cover both orders while protecting each reserve.' : 'One eligible depot can cover both orders and retain its reserve.'}</p></div><span class="pending-tag">Pending stock confirmation</span></div>` :
     '<div class="recommendation no-plan"><div><small>Manual follow-up</small><h3>No feasible allocation</h3><p>Review the blocked routes before requesting supply.</p></div></div>';
   const choices = plans.map(plan => `<button type="button" class="plan-option ${plan === selected ? 'active' : ''}" data-plan="${plan.key}" aria-pressed="${plan === selected}">
       <span><strong>${esc(plan.type)} · ${plan.completionHours} h</strong><small>${esc(planLabel(plan))}</small></span><span aria-hidden="true">↗</span></button>`).join('');
@@ -183,7 +200,8 @@ function renderResults() {
         (a === b ? 'Same depot' : 'Split depots') : esc(reason)}</small></td>`;
     }).join('')}</tr>`).join('');
   results.innerHTML = head +
-    `<div class="review-meta"><span>${full} full · ${plans.length - full} partial plans</span><span class="reference-pass">✓ Matches independent reference</span></div>
+    `<div class="review-meta"><span>${full} full · ${plans.length - full} partial plans</span><span class="reference-pass">✓ ${scenario.pools.length ** 2} encrypted assignments matched the reference</span></div>
+    <p class="ranking-note">After local decryption: full coverage first, Order ${policy.priority} for partial plans, then shorter lead time and fewer shipments. Confirm stock with selected sites before dispatch.</p>
       ${choices ? `<details class="report-fold"><summary>Compare feasible and partial plans</summary><div class="plan-list">${choices}</div></details>` : ''}
       <details class="report-fold" open><summary>Full assignment matrix</summary><div class="matrix-wrap">
       <table class="matrix"><caption>Order A by row · Order B by column</caption><thead><tr><th scope="col">Order A pool</th>
@@ -192,13 +210,32 @@ function renderResults() {
       <button type="button" class="button secondary compact" id="export-audit" ${state.busy ? 'disabled' : ''}>Export internal audit ↓</button></div></details>`;
 }
 
+function renderComparison() {
+  const node = get('comparison');
+  if (!baseline) return;
+  const current = state.report ? scenarioSummary(state.report, state.result, state.report.plans[0]) : null;
+  if (!current || baseline.id === current.id || baseline.sku !== current.sku) {
+    const message = current && baseline.sku !== current.sku ? 'Evaluate the baseline SKU to compare, or replace the baseline.' :
+      'Edit the disruption inputs and run a new encrypted evaluation.';
+    node.innerHTML = `<p class="empty">Baseline pinned · ${esc(baseline.outcome)} · ${esc(baseline.sites)}. ${message}</p>`;
+    return;
+  }
+  const rows = [['Allocation', 'outcome'], ['Supply locations', 'sites'], ['Fulfilled orders', 'orders'],
+    ['Shipments', 'shipments'], ['Declared completion', 'lead'], ['Joint reserve conflicts', 'conflicts'], ['Unavailable depots', 'unavailable']];
+  node.innerHTML = `<div class="matrix-wrap comparison-table"><table class="matrix"><thead><tr><th scope="col">Measure</th>
+    <th scope="col">Baseline</th><th scope="col">Disruption</th></tr></thead><tbody>${rows.map(([label, key]) =>
+    `<tr data-metric="${key}"><th scope="row">${label}</th><td>${esc(baseline[key])}</td>
+    <td class="${baseline[key] === current[key] ? '' : 'changed'}">${esc(current[key])}</td></tr>`).join('')}</tbody></table></div>
+    <p class="ranking-note">Separate encrypted evaluations. Each column uses that snapshot’s top-ranked recommendation.</p>`;
+}
+
 function record(result) {
   const scenario = publicScenario(state.scenario);
-  const plans = rankPlans(scenario, result);
-  state.result = result;
+  state.result = applyDisruption(result, policy.availability);
+  const plans = rankPlans(scenario, state.result, policy.priority);
   state.selected = plans[0] ?? null;
   state.report = { schema, id: state.prepared.manifest.id, snapshot: new Date(state.prepared.manifest.snapshot).toISOString(),
-    scenario, plans, circuit: state.prepared.manifest.revision, referenceMatched: true,
+    scenario, plans, policy: structuredClone(policy), circuit: state.prepared.manifest.revision, referenceMatched: true,
     allocationStatus: 'Recommendation pending stock confirmation' };
   renderResults();
 }
@@ -206,15 +243,17 @@ function record(result) {
 async function prepare() {
   if (state.prepared) return state.prepared;
   state.prepared = await workerRequest('custodian', { action: 'prepare', scenario: state.scenario },
-    message => setStatus(message, 'working'));
+    message => { stage(1); setStatus(message, 'working'); });
   return state.prepared;
 }
 
 async function decryptResult(parcel) {
+  stage(3);
   const result = await workerRequest('custodian', { action: 'decrypt', manifest: parcel.manifest, ciphertext: parcel.ciphertext },
-    message => setStatus(message, 'working'));
+    message => { stage(4); setStatus(message, 'working'); });
   record(result);
-  setStatus('Allocation verified against the independent reference', 'ok');
+  stage(5);
+  setStatus('Allocation verified against the independent reference · ' + state.report.id.slice(0, 8), 'ok');
 }
 
 async function operate(action) {
@@ -248,24 +287,27 @@ if (evaluatorMode) {
     evaluatorResult = null;
     evaluateButton.disabled = true;
     exportButton.disabled = true;
+    input.disabled = true;
     get('packet-summary').textContent = '';
     try {
       evaluatorInput = await importParcel(input.files[0], 'request');
       const scenario = evaluatorInput.manifest.scenario;
-      get('packet-summary').textContent = scenario.sku + ' · ' + scenario.pools.length + ' pools · 2 work orders';
+      get('packet-summary').innerHTML = `<h3>${esc(scenario.sku)}</h3><p>Request ${esc(evaluatorInput.manifest.id)} · ${scenario.pools.length} supply locations</p>
+        <ul>${scenario.jobs.map(job => `<li><strong>Order ${esc(job.id)} · ${esc(job.name)}</strong><span>${job.demand} unit${job.demand === 1 ? '' : 's'}</span></li>`).join('')}</ul>`;
       status.textContent = 'Packet loaded. Inventory and eligibility are encrypted.';
       evaluateButton.disabled = false;
     } catch (error) { status.textContent = error.message; }
-    finally { input.value = ''; }
+    finally { input.value = ''; input.disabled = false; }
   });
   evaluateButton.addEventListener('click', async () => {
     if (!evaluatorInput) return;
     evaluateButton.disabled = true;
     exportButton.disabled = true;
     input.disabled = true;
+    const started = performance.now();
     try {
       evaluatorResult = await workerRequest('evaluator', evaluatorInput, message => { status.textContent = message; });
-      status.textContent = 'Encrypted result ready. Return the packet to the original custodian.';
+      status.textContent = 'Encrypted result ready · ' + ((performance.now() - started) / 1000).toFixed(1) + ' s. Return the packet to the original custodian.';
       exportButton.disabled = false;
     } catch (error) { status.textContent = error.message; }
     finally { input.disabled = false; evaluateButton.disabled = false; }
@@ -276,9 +318,12 @@ if (evaluatorMode) {
 } else {
   renderInputs();
   draw();
+  stage(0);
+  setupIntro();
   form.addEventListener('submit', event => event.preventDefault());
   form.addEventListener('input', () => {
     state.scenario = readInputs();
+    policy = { priority: form.elements.priority.value, availability: state.scenario.pools.map((_, i) => !form.elements['p-' + i + '-offline'].checked) };
     [...poolFields.children].forEach((element, index) => {
       const pool = state.scenario.pools[index];
       element.querySelector('summary strong').textContent = pool.name || 'Stock pool';
@@ -286,12 +331,24 @@ if (evaluatorMode) {
     });
     clearResult();
   });
-  get('reset').addEventListener('click', () => { state.scenario = structuredClone(fixture); clearResult(); renderInputs(); });
+  get('reset').addEventListener('click', () => {
+    state.scenario = structuredClone(fixture);
+    policy = { priority: 'A', availability: fixture.pools.map(() => true) };
+    clearResult();
+    renderInputs();
+  });
+  get('baseline').addEventListener('click', () => {
+    if (!state.report) return;
+    baseline = Object.freeze(scenarioSummary(state.report, state.result, state.report.plans[0]));
+    get('baseline').textContent = 'Replace baseline';
+    renderComparison();
+  });
   get('add-pool').addEventListener('click', () => {
     const scenario = readInputs();
     if (scenario.pools.length >= 3) return;
     const id = ['POOL-01', 'POOL-02', 'POOL-03', 'POOL-04'].find(id => scenario.pools.every(pool => pool.id !== id));
     scenario.pools.push({ id, name: 'New stock pool', eta: 4, stock: 0, reserve: 0, approved: false, qualified: false, jobA: false, jobB: false });
+    policy.availability.push(true);
     state.scenario = scenario;
     clearResult();
     renderInputs();
@@ -302,7 +359,9 @@ if (evaluatorMode) {
     const control = event.target.closest('[data-remove]');
     if (!control || state.scenario.pools.length < 2) return;
     state.scenario = readInputs();
-    state.scenario.pools.splice(Number(control.dataset.remove), 1);
+    const index = Number(control.dataset.remove);
+    state.scenario.pools.splice(index, 1);
+    policy.availability.splice(index, 1);
     clearResult();
     renderInputs();
   });
@@ -319,13 +378,15 @@ if (evaluatorMode) {
     }
   });
   run.addEventListener('click', () => operate(async () => {
+    clearResult(true);
     const request = await prepare();
+    stage(2);
     const result = await workerRequest('evaluator', request, message => setStatus(message, 'working'));
     await decryptResult(result);
   }));
   seal.addEventListener('click', () => operate(async () => {
     await prepare();
-    setStatus('Encrypted request ready to export', 'ok');
+    setStatus('Encrypted request ready · ' + state.prepared.manifest.id.slice(0, 8), 'ok');
   }));
   get('export-request').addEventListener('click', () => {
     if (state.prepared) download(exportParcel(state.prepared), 'depotweave-request.dwp');
@@ -334,6 +395,7 @@ if (evaluatorMode) {
     const input = event.target;
     const file = input.files[0];
     if (file) operate(async () => {
+      clearResult(true);
       setStatus('Reading encrypted result', 'working');
       await decryptResult(await importParcel(file, 'result'));
     });

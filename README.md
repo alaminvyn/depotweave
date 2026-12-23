@@ -1,6 +1,6 @@
 # DepotWeave
 
-**Protect inventory. Coordinate supply.**
+**Private inventory. Smarter allocation.**
 
 [Production workspace](https://depotweave.vercel.app/) · [Review packet](output/pdf/DepotWeave.pdf) · [Architecture](docs/ARCHITECTURE.md) · [Trust boundaries](docs/SECURITY.md) · [Release audit](docs/RELEASE-AUDIT.md)
 
@@ -8,10 +8,12 @@ DepotWeave evaluates emergency spare-part allocations without showing the evalua
 
 ## Reproduce the result
 
-1. Open the workspace and choose **Evaluate privately**. The example uses one servo-module SKU, two work orders and three supply pools.
+1. On the first visit you can watch or skip the six-second illustrative introduction. **Replay Intro** opens it again. Choose **Evaluate privately** for the actual cryptographic run. The example uses one servo-module SKU, two work orders and three supply pools.
 2. Both work orders can draw one unit from North separately. North holds two with one protected unit, so the matrix blocks **North → North** on joint demand. The **North / East** split ranks first. West is blocked by qualification. Choose **Export recommendation** to share just the selected assignments. Use **Export internal audit** under the full matrix when an authorized reviewer needs the alternatives and complete feasibility results.
 3. For the two-device workflow, choose **Prepare encrypted request** and **Export request**. Keep the original custodian tab open. Open [Evaluator](https://depotweave.vercel.app/?role=evaluator) in a different browser or device, import the request and choose **Evaluate ciphertext**. Export the result, then import it in the original custodian tab. Both workflows use the same evaluator module and independently compare the decrypted result.
-4. Change East stock to zero and run again. North can still supply either individual order, but the two orders cannot both be served. Order A ranks first among partial plans. Enter the same pool ID for two locations to see validation reject duplicate stock pools.
+4. Choose **Pin as baseline**. Open East supplier and mark it **Depot unavailable**. Set North’s declared lead time to seven hours and select **Order B** as priority. Evaluate again. The comparison shows **Full → Partial**, two shipments becoming one, and five declared hours becoming seven. The reserve conflict at North still blocks taking both units. Mark North unavailable and increase Order B to two units to verify a fully blocked snapshot.
+
+The baseline stores only a tab-local summary of a completed evaluation. Edits invalidate the active recommendation, but keep the baseline. Compare results for the same SKU. Public availability filters completed encrypted feasibility results, and declared lead time and priority rank the remaining plans after local decryption.
 
 The workspace supports one SKU, two orders of one or two units each, and up to three pools with stock and reserves of zero to three. Exported recommendations require source confirmation. The app does not reserve stock or dispatch shipments.
 

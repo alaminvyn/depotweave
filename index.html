@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101614">
-  <meta name="description" content="Protect inventory. Coordinate supply. Confidential spare-part allocation with genuine Primus FHE.">
+  <meta name="theme-color" content="#f6f5ef">
+  <meta name="description" content="Coordinate supply without exposing inventory. Confidential spare-part allocation powered by Primus FHE.">
   <title>DepotWeave · Confidential allocation workspace</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./app.css">
@@ -21,19 +21,25 @@
   <main class="shell" id="main">
     <section id="custodian-workspace">
       <div class="hero">
-        <div><div class="tagline">Protect inventory. Coordinate supply.</div><h1>Allocation workspace</h1></div>
+        <div><p class="tagline">Private inventory. Smarter allocation.</p><h1>Coordinate supply without exposing inventory.</h1>
+          <p class="hero-copy">Two work orders can each appear feasible while drawing on the same protected stock. DepotWeave checks which spare-part routes can coexist using Primus FHE, with private inventory held by the custodian.</p></div>
         <div class="hero-actions">
+          <button type="button" class="plain-action" id="replay-intro">Replay Intro</button>
           <button type="button" class="button secondary" id="reset">Load example</button>
           <button type="button" class="button primary" id="run"><span aria-hidden="true">▶</span> Evaluate privately</button>
         </div>
       </div>
       <div class="status-strip" aria-live="polite"><span class="status-light" id="status-light"></span><strong id="status">Ready to encrypt</strong><span id="timing"></span></div>
+      <ol class="process" id="process" aria-label="Computation stages">
+        <li>Private inputs</li><li>Local encryption</li><li>Primus FHE</li><li>Encrypted result</li><li>Local decryption</li><li>Recommendation</li>
+      </ol>
       <div class="workspace">
         <aside class="panel inputs" aria-labelledby="inputs-title">
           <div class="panel-header"><div><span class="panel-kicker">Custodian</span><h2 id="inputs-title">Allocation inputs</h2></div><span class="boundary" title="Inputs stay in this browser">Local only</span></div>
           <form id="inputs-form">
             <label class="field single">Spare-part SKU <input name="sku" maxlength="40" required></label>
             <div id="orders" class="orders"></div>
+            <label class="field priority-field">Priority if only one order can ship <select name="priority"><option value="A">Order A</option><option value="B">Order B</option></select></label>
             <div class="section-title"><h3>Stock pools</h3><button type="button" class="plain-action" id="add-pool">+ Add pool</button></div>
             <div id="pools" class="pools"></div>
           </form>
@@ -43,7 +49,11 @@
             <div class="panel-header"><div><span class="panel-kicker">Supply network</span><h2 id="network-title">Allocation routes</h2></div><button type="button" class="plain-action" id="toggle-map" aria-pressed="false">Table view</button></div>
             <div id="map" class="map"></div>
             <p id="map-readout" class="map-readout" aria-live="polite" hidden></p>
-            <div class="map-legend"><span><i class="legend active"></i>Selected</span><span><i class="legend alternative"></i>Feasible</span><span><i class="legend blocked"></i>Blocked</span></div>
+            <div class="map-legend"><span><i class="legend active"></i>Selected</span><span><i class="legend alternative"></i>Feasible</span><span><i class="legend blocked"></i>Blocked</span><span><i class="legend closed"></i>Unavailable</span></div>
+          </section>
+          <section class="panel comparison" aria-labelledby="comparison-title">
+            <div class="panel-header"><h2 id="comparison-title">Disruption comparison</h2><button type="button" class="button secondary compact" id="baseline" disabled>Pin as baseline</button></div>
+            <div id="comparison"><p class="empty">Evaluate and pin a baseline. Change depot availability, lead time, demand or priority, then evaluate the disruption.</p></div>
           </section>
           <section class="panel results" aria-labelledby="results-title">
             <div class="panel-header"><div><span class="panel-kicker">Planning after decryption</span><h2 id="results-title">Plan review</h2></div><button type="button" class="button secondary compact" id="export-report" disabled>Export recommendation ↓</button></div>
@@ -62,24 +72,31 @@
       </div>
     </section>
     <section id="evaluator-workspace" hidden>
-      <div class="hero"><div><div class="tagline">Ciphertext-only workspace</div><h1>Independent evaluator</h1></div></div>
+      <div class="hero"><div><div class="tagline">Ciphertext-only workspace</div><h1>Process an encrypted allocation request.</h1><p class="hero-copy">Inspect public work orders, run Primus FHE, then return the encrypted result to its custodian.</p></div></div>
       <section class="panel evaluator-panel">
         <div class="panel-header"><div><span class="panel-kicker">Primus FHE</span><h2>Evaluate an encrypted request</h2></div></div>
         <p>The evaluator receives the request packet, public work orders and the evaluation key. The custodian retains the secret key and decrypts the returned result.</p>
         <label class="button secondary file-action">Import encrypted request<input id="import-request" type="file" accept=".dwp" aria-label="Import encrypted request"></label>
-        <p id="packet-summary"></p>
+        <div id="packet-summary" class="packet-summary"></div>
         <div class="transfer-actions">
           <button type="button" class="button primary" id="evaluate" disabled>Evaluate ciphertext</button>
           <button type="button" class="button secondary" id="export-result" disabled>Export encrypted result ↓</button>
         </div>
         <div class="status-strip" id="eval-status" role="status">Awaiting a request packet.</div>
       </section>
+      <section class="trust-flow" aria-label="Evaluator trust boundary"><div><strong>Custodian</strong><p>Holds private inventory and the local secret key.</p></div><div><strong>Evaluator</strong><p>Receives ciphertext, public metadata and evaluation material.</p></div><div><strong>Return to custodian</strong><p>Only the original custodian can decrypt and review recommendations.</p></div></section>
     </section>
   </main>
   <footer class="shell footer">
     <span>Primus FHE · Experimental parameters · Synthetic data</span>
     <a href="https://github.com/alaminvyn/depotweave/blob/main/docs/SECURITY.md">Trust boundaries ↗</a>
   </footer>
+  <dialog id="intro" aria-labelledby="intro-title">
+    <div class="intro-top"><a class="brand" href="./"><img src="./favicon.svg" width="35" height="35" alt="">Depot<span>Weave</span></a><button type="button" class="plain-action" id="skip-intro">Skip Intro</button></div>
+    <p class="tagline">Illustrative scenario</p><h2 id="intro-title">Private inventory. Smarter allocation.</h2>
+    <div id="intro-scene" class="intro-scene"></div>
+    <div class="intro-bottom"><p id="intro-stage">Three supply locations. Two production lines.</p><button type="button" class="button primary" id="launch-workspace">Launch Workspace</button></div>
+  </dialog>
   <script type="module" src="./app.mjs"></script>
 </body>
 </html>

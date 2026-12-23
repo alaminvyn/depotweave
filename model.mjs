@@ -58,7 +58,7 @@ export function compareResults(first, second) {
   return JSON.stringify(first) === JSON.stringify(second);
 }
 
-export function rankPlans(scenario, result) {
+export function rankPlans(scenario, result, priority = 'A') {
   validateScenario(scenario, true);
   const plans = [];
   const add = (a, b) => {
@@ -76,8 +76,36 @@ export function rankPlans(scenario, result) {
   });
   return plans.sort((a, b) =>
     Number(a.type === 'Partial') - Number(b.type === 'Partial') ||
-    Number(a.a === null) - Number(b.a === null) ||
+    Number(a[priority.toLowerCase()] === null) - Number(b[priority.toLowerCase()] === null) ||
     a.completionHours - b.completionHours || a.shipments - b.shipments || a.key.localeCompare(b.key));
+}
+
+export function applyDisruption(result, availability) {
+  if (availability.length !== result.pools.length || availability.some(value => typeof value !== 'boolean')) {
+    throw new Error('Availability must match the evaluated stock pools.');
+  }
+  return {
+    pools: result.pools.map((pool, i) => ({ ...pool, unavailable: !availability[i],
+      ready: pool.ready.map(ready => availability[i] && ready) })),
+    matrix: result.matrix.map((row, a) => row.map((feasible, b) => feasible && availability[a] && availability[b]))
+  };
+}
+
+export function scenarioSummary(report, result, plan) {
+  const { scenario, id } = report;
+  return {
+    id, sku: scenario.sku,
+    outcome: plan ? plan.type === 'Partial' ? 'Partial' : 'Full' : 'No allocation',
+    sites: plan ? [...new Set([plan.a, plan.b].filter(i => i !== null))]
+      .map(i => scenario.pools[i].name).join(' / ') : 'None',
+    orders: plan ? [plan.a, plan.b].flatMap((index, i) => index === null ? [] :
+      [scenario.jobs[i].id + ' · ' + scenario.jobs[i].name]).join(' / ') : 'None',
+    shipments: plan?.shipments ?? 0,
+    lead: plan?.completionHours == null ? '—' : plan.completionHours + ' h',
+    conflicts: result.matrix.filter((row, i) => !row[i] &&
+      blockedReason(result, i, i) === 'Joint demand breaches reserve').length,
+    unavailable: result.pools.filter(pool => pool.unavailable).length
+  };
 }
 
 export function recommendationReport(scenario, plan) {
@@ -103,6 +131,7 @@ export function recommendationReport(scenario, plan) {
 export function blockedReason(result, a, b) {
   const source = result.pools[a];
   const target = result.pools[b];
+  if (source.unavailable || target.unavailable) return 'Depot unavailable';
   if (!source.eligible[0] || !target.eligible[1]) return 'Supplier eligibility';
   if (!source.stock[0] || !target.stock[1]) return 'Stock or reserve limit';
   if (a === b && !source.jointStock) return 'Joint demand breaches reserve';

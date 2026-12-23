@@ -19,13 +19,13 @@ for name, filename in [("Body", "Arial.ttf"), ("Bold", "Arial Bold.ttf")]:
 app = "https://depotweave.vercel.app/"
 repo = "https://github.com/alaminvyn/depotweave"
 primus = "https://github.com/primus-labs/primus-fhe"
-base = HexColor("#111815")
-panel = HexColor("#1a2620")
-edge = HexColor("#3b5044")
-ink = HexColor("#eff7f2")
-muted = HexColor("#b8c8bf")
-green = HexColor("#78e1b5")
-amber = HexColor("#f1bc76")
+base = HexColor("#f7f6f0")
+panel = HexColor("#ffffff")
+edge = HexColor("#c3cfde")
+ink = HexColor("#102442")
+muted = HexColor("#41546d")
+green = HexColor("#08724d")
+amber = HexColor("#174bdd")
 
 pdf = canvas.Canvas(str(OUT), pagesize=(612, 792))
 pdf.setTitle("DepotWeave | Primus FHE review packet")
@@ -71,9 +71,9 @@ def background(number):
 
 background(1)
 image("public/depotweave-logo.png", 38, 759, 244, 51)
-text(42, 668, "Protect inventory.", 42, "Bold")
-text(42, 620, "Coordinate supply.", 42, "Bold")
-para(42, 594, 520, "Evaluate spare-part allocations without giving the evaluator inventory levels, protected reserves or supplier eligibility.", 12, 17)
+text(42, 668, "Private inventory.", 42, "Bold")
+text(42, 620, "Smarter allocation.", 42, "Bold")
+para(42, 594, 520, "A critical spare can appear available to two competing orders. DepotWeave checks whether both routes can coexist while keeping stock, reserve and qualification inputs with the custodian.", 12, 17)
 link(42, 543, "Open production workspace", app)
 link(210, 543, "View source", repo)
 link(306, 543, "Primus FHE library", primus)
@@ -86,18 +86,18 @@ text(327, 494, "1,407 predicate checks", 20, "Bold", green)
 text(327, 470, "Stock, protected reserve and eligibility", 10.1, color=muted)
 text(42, 428, "PRODUCTION  /  CUSTODIAN WORKSPACE", 9, "Bold", amber)
 image("docs/screenshots/desktop.jpg", 42, 415, 526, 319, crop_height=940)
-para(42, 78, 523, "The joint reserve blocks assigning both work orders to North. The verified North/East split ranks first. Recommendations remain pending stock confirmation.", 9.4, 13)
+para(42, 78, 523, "North/East is feasible at baseline. Taking East offline changes the recommendation to one shipment for the priority order, subject to stock confirmation.", 9.4, 13)
 pdf.showPage()
 
 background(2)
 text(42, 739, "Reproduce the allocation", 34, "Bold")
-para(42, 711, 526, "The example uses one synthetic spare-part SKU, two work orders, and three supply pools. Run it in the browser or reproduce the matrix from source.", 11, 15)
-image("docs/screenshots/mobile.jpg", 42, 658, 167, 430, crop_height=970, crop_from=1045)
+para(42, 711, 526, "The example uses one synthetic spare-part SKU, two work orders and three supply pools. The introduction is illustrative. Reviewer steps below execute the real circuit.", 11, 15)
+image("docs/screenshots/mobile.jpg", 42, 658, 167, 430, crop_height=970, crop_from=1220)
 text(42, 220, "MOBILE  /  VERIFIED PLAN", 8, "Bold", amber)
 x = 222
 for y, title, description in [
     (657, "1. Evaluate the snapshot", "Choose Evaluate privately. North can supply either order individually. Both orders together would cross its protected reserve. The North/East split is feasible."),
-    (567, "2. Release a recommendation", "Select a feasible or partial plan and choose Export recommendation. Export internal audit separately when an authorized reviewer needs the full matrix and alternatives."),
+    (567, "2. Rehearse a disruption", "Pin the full baseline. Take East offline, set North to seven hours and prioritize B. Reevaluate to see one shipment for B. Share only the recommendation; use internal audit for the matrix."),
     (477, "3. Repeat in a separate evaluator", "Export the encrypted request. Open Evaluator in a separate browser and return the encrypted result to the original custodian tab, which retains the secret key."),
     (387, "4. Check the reference", "Run npm test to check all 16 stock/reserve pairs and all 16 eligibility masks for each of the four demand combinations against the independent reference."),
     (297, "Trust boundaries", "The evaluator receives only ciphertext, public metadata and evaluation material. The custodian can see source inventory. The fixture uses experimental Primus parameters."),

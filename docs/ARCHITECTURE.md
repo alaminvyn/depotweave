@@ -18,6 +18,8 @@ The input fixture uses padded messages `0…15` within a modulus-32 context and 
 
 ## Planning and export
 
-Only matching decrypted and independent results enable planning. Ranking prefers full coverage, then order A for partials, then shortest maximum stated lead time, fewest shipments and stable assignment order. Public lead time is an estimate.
+Only matching decrypted and independent results enable planning. An unavailable depot is excluded from the decrypted plan matrix and individual candidates. Availability and work-order priority are held in the custodian tab. The evaluator uses the existing ciphertext manifest and public demand, and receives neither flag. Ranking prefers full coverage, then the configured priority order for partials, then shortest maximum stated lead time, fewest shipments and stable assignment order. Public lead time is an estimate.
+
+A baseline records a summary of a verified snapshot and its top-ranked plan. Edits clear the active ciphertext request, results and export actions. Reevaluation generates a fresh key and request identifier. The comparison displays two different verified snapshots for the same SKU. A result packet from a different custodian session fails the existing manifest check. Baselines and keys are tab-local.
 
 **Export recommendation** produces a fixed JSON schema containing the SKU, selected assignments, allocation type, lead-time estimate and confirmation status. For a partial plan it lists only the assigned work order. If no plan is feasible, this action is disabled. **Export internal audit** separately releases the public snapshot metadata, full feasibility matrix, alternatives and selected plan, including a fully blocked result. Both exports omit raw stock, reserve and eligibility inputs and all cryptographic keys.
