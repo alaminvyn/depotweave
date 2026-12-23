@@ -2,7 +2,7 @@
 
 **Protect inventory. Coordinate supply.**
 
-[Production workspace](https://depotweave.vercel.app/) · [Review packet](output/pdf/DepotWeave.pdf) · [Architecture](docs/ARCHITECTURE.md) · [Trust boundaries](docs/SECURITY.md)
+[Production workspace](https://depotweave.vercel.app/) · [Review packet](output/pdf/DepotWeave.pdf) · [Architecture](docs/ARCHITECTURE.md) · [Trust boundaries](docs/SECURITY.md) · [Release audit](docs/RELEASE-AUDIT.md)
 
 DepotWeave evaluates emergency spare-part allocations without showing the evaluator inventory, reserve thresholds, or supplier eligibility. A custodian encrypts a synthetic snapshot. Primus TFHE returns encrypted feasibility checks. The custodian decrypts them, compares them to an independent reference, and ranks feasible recommendations.
 
