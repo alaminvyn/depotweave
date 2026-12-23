@@ -117,8 +117,30 @@ function readInputs() {
 
 function draw() {
   map.innerHTML = drawMap(state.scenario, state.result, state.selected, state.fallback);
+  get('map-readout').hidden = true;
   get('toggle-map').textContent = state.fallback ? 'Network view' : 'Table view';
   get('toggle-map').setAttribute('aria-pressed', String(state.fallback));
+}
+
+function inspectNode(control) {
+  const [kind, index] = control.dataset.node.split('-');
+  const i = Number(index);
+  const scenario = state.scenario;
+  const readout = get('map-readout');
+  for (const node of map.querySelectorAll('[data-node]')) node.setAttribute('aria-pressed', String(node === control));
+  if (kind === 'pool') {
+    const pool = scenario.pools[i];
+    const checks = state.result?.pools[i];
+    readout.textContent = `${pool.name} · ${pool.eta || '—'} h. ` + (checks ?
+      `Order A ${checks.ready[0] ? 'feasible' : 'blocked'}. Order B ${checks.ready[1] ? 'feasible' : 'blocked'}. ${blockedReason(state.result, i, i) === 'Feasible' ? 'Combined assignment feasible.' : 'Combined assignment blocked: ' + blockedReason(state.result, i, i).toLowerCase() + '.'}` :
+      'Awaiting encrypted evaluation.');
+  } else {
+    const job = scenario.jobs[i];
+    const available = state.result ? scenario.pools.filter((_, n) => state.result.pools[n].ready[i]).map(pool => pool.name) : null;
+    readout.textContent = `${job.name} · ${job.demand} unit${job.demand === 1 ? '' : 's'}. ` +
+      (available ? (available.length ? 'Feasible individually from ' + available.join(', ') + '.' : 'No feasible individual route.') : 'Awaiting encrypted evaluation.');
+  }
+  readout.hidden = false;
 }
 
 function clearResult() {
@@ -281,6 +303,17 @@ if (evaluatorMode) {
     renderInputs();
   });
   get('toggle-map').addEventListener('click', () => { state.fallback = !state.fallback; draw(); });
+  map.addEventListener('click', event => {
+    const node = event.target.closest('[data-node]');
+    if (node) inspectNode(node);
+  });
+  map.addEventListener('keydown', event => {
+    const node = event.target.closest('[data-node]');
+    if (node && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      inspectNode(node);
+    }
+  });
   run.addEventListener('click', () => operate(async () => {
     const request = await prepare();
     const result = await workerRequest('evaluator', request, message => setStatus(message, 'working'));

@@ -82,6 +82,9 @@ input[type=checkbox]{accent-color:#57ba91;margin:2px 2px 0 0}
 .map-caption{font-size:11px}
 .map-meta{font-size:10px}
 .map-label{font-size:14px;fill:#deebe2;font-weight:700}
+.map-node{cursor:pointer}
+.map-node:hover .roof,.map-node:focus-visible .roof,.map-node[aria-pressed="true"] .roof{stroke:var(--green);stroke-width:2.3}
+.map-readout{padding:8px 14px;border-top:1px solid var(--edge);font-size:12px;color:var(--ink)}
 .iso .base{fill:#24332b;stroke:#4d6758;stroke-width:1.2}
 .iso .roof{fill:#547466;stroke:#779687;stroke-width:1.1}
 .iso .face-left{fill:#314a3e;stroke:#658273}
