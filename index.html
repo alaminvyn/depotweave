@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101614">
+  <meta name="description" content="Protect inventory. Coordinate supply. Confidential spare-part allocation with genuine Primus FHE.">
+  <title>DepotWeave · Confidential allocation workspace</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to workspace</a>
+  <header class="shell topbar">
+    <a class="brand" href="./" aria-label="DepotWeave home"><img src="./favicon.svg" width="35" height="35" alt="">Depot<span>Weave</span></a>
+    <nav class="roles" aria-label="Workspace role">
+      <a id="custodian-link" href="./" aria-current="page">Custodian</a><a id="evaluator-link" href="?role=evaluator">Evaluator</a>
+    </nav>
+    <a class="source-link" href="https://github.com/alaminvyn/depotweave">Source ↗</a>
+  </header>
+  <main class="shell" id="main">
+    <section id="custodian-workspace">
+      <div class="hero">
+        <div><div class="tagline">Protect inventory. Coordinate supply.</div><h1>Allocation workspace</h1></div>
+        <div class="hero-actions">
+          <button type="button" class="button secondary" id="reset">Load example</button>
+          <button type="button" class="button primary" id="run"><span aria-hidden="true">▶</span> Evaluate privately</button>
+        </div>
+      </div>
+      <div class="status-strip" aria-live="polite"><span class="status-light" id="status-light"></span><strong id="status">Ready to encrypt</strong><span id="timing"></span></div>
+      <div class="workspace">
+        <aside class="panel inputs" aria-labelledby="inputs-title">
+          <div class="panel-header"><div><span class="panel-kicker">Custodian</span><h2 id="inputs-title">Allocation inputs</h2></div><span class="boundary" title="Inputs stay in this browser">Local only</span></div>
+          <form id="inputs-form">
+            <label class="field single">Spare-part SKU <input name="sku" maxlength="40" required></label>
+            <div id="orders" class="orders"></div>
+            <div class="section-title"><h3>Stock pools</h3><button type="button" class="plain-action" id="add-pool">+ Add pool</button></div>
+            <div id="pools" class="pools"></div>
+          </form>
+        </aside>
+        <div class="review">
+          <section class="panel network" aria-labelledby="network-title">
+            <div class="panel-header"><div><span class="panel-kicker">Supply network</span><h2 id="network-title">Allocation routes</h2></div><button type="button" class="plain-action" id="toggle-map" aria-pressed="false">Table view</button></div>
+            <div id="map" class="map"></div>
+            <div class="map-legend"><span><i class="legend active"></i>Selected</span><span><i class="legend alternative"></i>Feasible</span><span><i class="legend blocked"></i>Blocked</span></div>
+          </section>
+          <section class="panel results" aria-labelledby="results-title">
+            <div class="panel-header"><div><span class="panel-kicker">Planning after decryption</span><h2 id="results-title">Plan review</h2></div><button type="button" class="button secondary compact" id="export-report" disabled>Export report ↓</button></div>
+            <div id="results"><p class="empty">Evaluate this snapshot to compare same-depot, split-depot and partial plans.</p></div>
+          </section>
+          <section class="panel transfers" aria-labelledby="transfer-title">
+            <div class="panel-header"><div><span class="panel-kicker">Ciphertext handoff</span><h2 id="transfer-title">Separate evaluator</h2></div></div>
+            <p>Export an encrypted request, open the evaluator on another device, then return the encrypted result to this tab. Keep this tab open to retain its secret key.</p>
+            <div class="transfer-actions">
+              <button type="button" class="button secondary" id="seal">Prepare encrypted request</button>
+              <button type="button" class="button secondary" id="export-request" disabled>Export request ↓</button>
+              <label class="button secondary file-action">Import result<input id="import-result" type="file" accept=".dwr" aria-label="Import encrypted result" disabled></label>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+    <section id="evaluator-workspace" hidden>
+      <div class="hero"><div><div class="tagline">Ciphertext-only workspace</div><h1>Independent evaluator</h1></div></div>
+      <section class="panel evaluator-panel">
+        <div class="panel-header"><div><span class="panel-kicker">Primus FHE</span><h2>Evaluate an encrypted request</h2></div></div>
+        <p>The evaluator receives the request packet, public work orders and the evaluation key. The custodian retains the secret key and decrypts the returned result.</p>
+        <label class="button secondary file-action">Import encrypted request<input id="import-request" type="file" accept=".dwp" aria-label="Import encrypted request"></label>
+        <p id="packet-summary"></p>
+        <div class="transfer-actions">
+          <button type="button" class="button primary" id="evaluate" disabled>Evaluate ciphertext</button>
+          <button type="button" class="button secondary" id="export-result" disabled>Export encrypted result ↓</button>
+        </div>
+        <div class="status-strip" id="eval-status" role="status">Awaiting a request packet.</div>
+      </section>
+    </section>
+  </main>
+  <footer class="shell footer">
+    <span>Primus FHE · Experimental parameters · Synthetic data</span>
+    <a href="https://github.com/alaminvyn/depotweave/blob/main/docs/SECURITY.md">Trust boundaries ↗</a>
+  </footer>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

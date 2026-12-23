@@ -1,0 +1,8 @@
+.work
+target
+dist
+tests
+output
+docs
+scripts
+.env*

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="405" height="80" viewBox="0 0 405 80" role="img" aria-label="DepotWeave">
+  <rect x="4" y="8" width="64" height="64" rx="14" fill="#12201f"/>
+  <path d="m17 34 19-11 19 11-19 11zM17 44l19 11 19-11" fill="none" stroke="#68deb1" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m27 28 19 11v10" fill="none" stroke="#f0ba70" stroke-width="3.4" stroke-linecap="round"/>
+  <text x="82" y="56" font-family="Arial, sans-serif" font-weight="700" font-size="43" letter-spacing="-2.2" fill="#dcebe7">Depot<tspan fill="#68deb1">Weave</tspan></text>
+</svg>
