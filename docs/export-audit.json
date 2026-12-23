@@ -1,0 +1,15 @@
+{
+  "url": "https://depotweave.vercel.app/",
+  "at": "2026-12-23T20:56:14.421Z",
+  "desktopViewport": "1440×1000",
+  "mobile": {
+    "width": 390,
+    "scrollWidth": 390,
+    "reducedMotion": true
+  },
+  "defaultExport": "Only selected assignments for the split and for a manually selected partial plan.",
+  "internalAudit": "Separate download contains all nine full-plan outcomes and alternatives; blocked snapshot remains available for audit.",
+  "staleState": "Both report actions cleared after editing; no default report generated with zero feasible assignments.",
+  "visualRegression": "Selected isometric routes remained visible; mobile viewport had no horizontal overflow.",
+  "uncaughtErrors": []
+}
